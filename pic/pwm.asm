@@ -1,15 +1,15 @@
 ;**********************************************************************
 ;                                                                     *
-;    Filename:	    pwm2.asm                                          *
-;    Date:          07 Feb 2000                                       *
-;    File Version:  4
+;    Filename:	    pwm3.asm                                          *
+;    Date:          16 Dec 1999                                       *
+;    File Version:  2                                                 *
 ;                                                                     *
 ;    Author:        Chris White (whitecf@bcs.org.uk)                  *
 ;    Company:       Monitor Computing Services Ltd.                   *
 ;                                                                     *
 ;**********************************************************************
 ;                                                                     *
-;    Copyright (C) 2000  Monitor Computing Services Ltd.              *
+;    Copyright (C) 1999  Monitor Computing Services Ltd.              *
 ;                                                                     *
 ;    This program is free software; you can redistribute it and/or    *
 ;    modify it under the terms of the GNU General Public License      *
@@ -31,9 +31,10 @@
 ;                                                                     *
 ;**********************************************************************
 ;                                                                     *
-;    Notes: PWM modulation motor speed control program utilising BOD  *
-;           monitor interface via full duplex serial @ 4K8 baud.      *
-;           1 start bit, 8 data bits, no parity, 1 stop bit           *
+;    Notes: EMF sampling PWM modulation motor speed control program   *
+;           utilising BOD monitor interface via full duplex serial    *
+;           @ 4K8 baud, 1 start bit, 8 data bits, no parity,          *
+;             1 stop bit                                              *
 ;                                                                     *
 ;           'Up' interface, asynchronous serial @ 4K8 baud            *
 ;           Port B 0 - Rx, 1 - Tx                                     *
@@ -43,7 +44,7 @@
 
 	list      p=16C84
 
-#include <c:\pic\mplab\inc\p16C84.inc>
+#include <c:\mplab\inc\p16C84.inc>
 
 	__CONFIG   _CP_OFF & _WDT_OFF & _PWRTE_ON & _XT_OSC
 
@@ -56,8 +57,8 @@
 ; Include and configuration directives                                *
 ;**********************************************************************
 
-#include <c:\monitor\source\pic\inc\asyn_srl.inc>
-#include <c:\monitor\source\pic\inc\bod_link.inc>
+#include <\dev\projects\picsrl\asyn_srl.inc>
+#include <\dev\projects\bodnet\pic\bodlink\bod_link.inc>
 
 
 ;**********************************************************************
@@ -75,7 +76,7 @@ INT5KINI      EQU     3           ; Interrupts per initial Rx serial bit @ 5K (s
 INTMILLI      EQU     10          ; Interrupts per millisecond
 
 CLKPORT       EQU     PORTA       ; Clock tick output port
-CLKBIT        EQU     2           ; Clock tick output on Port A bit 2
+CLKBIT        EQU     4           ; Clock tick output on Port A bit 4
 
 ; 'Up' interface constants
 RXUFLAG       EQU     0           ; 'Up' receive byte buffer 'loaded' status bit
@@ -87,7 +88,7 @@ TXUPORT       EQU     PORTB       ; 'Up' side Tx port data register
 TXUBIT        EQU     1           ; Tx on Port B bit 1
 RXUTRIS       EQU     TRISB       ; 'Up' side Rx port direction register
 RXUPORT       EQU     PORTB       ; 'Up' side Rx port data register
-RXUBIT        EQU     0           ; Rx on Port B bit 0
+RXUBIT        EQU     0           ; Rx on Port B bit 1
 
 
 ;**********************************************************************
@@ -124,11 +125,7 @@ serUTxBitCnt	; Bit down counter
 
 		ORG     0x2100            ; EEPROM data area
 
-EEacPwmScale	DE       2
-EEacPwmOnTime	DE      19
-EEacPwmOffTime	DE      32
-EEtrackTime	DE      20
-
+ 
 
 ;**********************************************************************
 ; Reset vector                                                        *
@@ -185,7 +182,7 @@ SerUTx		SerialTx serStatus, TXUFLAG, serUTxByt
 ;**********************************************************************
 
 #define GOTUSERBANNER
-#include <c:\monitor\source\pic\inc\bod_mntr.inc>
+#include <\dev\projects\picmntr\pic\bod_mntr.inc>
 
 
 ;**********************************************************************
@@ -282,10 +279,16 @@ Main		clrf    PORTA             ; Clear I/O ports
 
 PULSETRIS       EQU    TRISB
 PULSEPORT       EQU    PORTB
-REFBIT          EQU    4
-TRACKBIT        EQU    5
-INHIBBIT        EQU    6
-DCBIT           EQU    7
+PULSEBIT	EQU    3
+TRACKBIT        EQU    4
+REFBIT          EQU    5
+PWMBIT          EQU    6
+INHIBBIT        EQU    7
+SETTLETIME      EQU    15
+SAMPLEERRTIME   EQU    20
+READERRTIME     EQU    21
+ACPWMBASE	EQU    0x60
+DCPWMBASE	EQU    0x10
 
 
 ;**********************************************************************
@@ -294,17 +297,17 @@ DCBIT           EQU    7
 
 		CBLOCK
 
-acPwmTimer
-acPwmOnTime
-acPwmOffTime
-dcPwmAcc
-dcPwmDuty
-acPwmScaler
-acPwmScale
+demandSpeed
 refPwmAcc
 refPwmDuty
+acPwmScale
+acPwmAcc
+acPwmDuty
+dcPwmAcc
+dcPwmDuty
+dcPwmBoost
 trackTimer
-trackTime
+speedError
 
 
 		ENDC
@@ -312,6 +315,11 @@ trackTime
 ;**********************************************************************
 ; User code                                                           *
 ;**********************************************************************
+
+SampleError
+ReadError
+		return
+
 
 ;**********************************************************************
 ; Banner display code                                                 *
@@ -329,7 +337,7 @@ UserBanner	movlw   crCode
 		call    TxLoop
 		movlw   ' ' 
 		call    TxLoop
-		movlw   '2'
+		movlw   '3'
 		call    TxLoop
 		movlw   crCode
 		call    TxLoop
@@ -347,34 +355,13 @@ LoopTx		call    LinkMTx           ; Try to send data
 
 UserInit	; User initialisation code
 
-		movlw   low EEacPwmScale
-		call    GetEEPROM
-		movwf   acPwmScale
-		movwf   acPwmScaler
-		clrf    acPwmTimer
-		movlw   low EEacPwmOnTime
-		call    GetEEPROM
-		movwf   acPwmOnTime
-		movlw   low EEacPwmOffTime
-		call    GetEEPROM
-		movwf   acPwmOffTime
-		clrf    dcPwmAcc
-		clrf    dcPwmDuty
-		clrf    refPwmAcc
-		clrf    refPwmDuty
-		clrf    trackTimer
-		movlw   low EEtrackTime
-		call    GetEEPROM
-		movwf   trackTime
-		bcf     PULSETRIS,REFBIT   ; Clear 'reference' output bit
-		bcf     PULSETRIS,TRACKBIT ; Clear 'track' output bit
-		bsf     PULSEPORT,INHIBBIT ; Set AC pulse inhibit output bit
-		bcf     PULSEPORT,DCBIT    ; Clear DC pulse output bit
+		call    Shutdown
 		BANKSEL OPTION_REG
-		bcf     PULSETRIS,REFBIT   ; Set direction of 'reference' output bit
+		bsf     PULSETRIS,PULSEBIT ; Set direction of 'use pulse' input bit
 		bcf     PULSETRIS,TRACKBIT ; Set direction of 'track' output bit
-		bcf     PULSETRIS,INHIBBIT ; Set direction of drive inhibit output bit
-		bcf     PULSETRIS,DCBIT    ; Set direction of DC level PWM output bit
+		bcf     PULSETRIS,REFBIT   ; Set direction of dc reference output bit
+		bcf     PULSETRIS,INHIBBIT ; Set direction of AC pulse inhibit output bit
+		bcf     PULSETRIS,PWMBIT   ; Set direction of DC pulse output bit
 		BANKSEL TMR0
 
 		return
@@ -392,51 +379,105 @@ UserInt		; User interrupt code
 		movf    dcPwmDuty,W
 		addwf   dcPwmAcc,F
 		btfss   STATUS,C
-		bcf     PULSEPORT,DCBIT
+		bcf     PULSEPORT,PWMBIT
 		btfsc   STATUS,C
-		bsf     PULSEPORT,DCBIT
+		bsf     PULSEPORT,PWMBIT
 
-		decfsz  trackTimer,F
-		goto    DoAcPwm
+		incfsz  trackTimer,W
+		movwf   trackTimer
 
-		incf    trackTimer,F
+		btfss   PULSEPORT,INHIBBIT
+		clrf    trackTimer
+
+		movf    trackTimer,W
+		btfsc   STATUS,Z
+		bsf     PULSEPORT,TRACKBIT
+
+		xorlw   SETTLETIME
+		btfsc   STATUS,Z
 		bcf     PULSEPORT,TRACKBIT
 
-DoAcPwm		decfsz  acPwmScaler,F
-		return
-
-		movf    acPwmScale,W
-		movwf   acPwmScaler
-
-		decfsz  acPwmTimer,F
-		return
-
-		incf    acPwmTimer,F
-
-		btfsc   PULSEPORT,INHIBBIT
-		goto    DriveDisabled
-
-DriveEnabled	movf    acPwmOffTime,W
+		movf    trackTimer,W
+		xorlw   SAMPLEERRTIME
 		btfsc   STATUS,Z
+		call    SampleError
+
+		movf    trackTimer,W
+		xorlw   READERRTIME
+		btfsc   STATUS,Z
+		call    ReadError
+
+		incfsz  acPwmScale,F
 		return
 
-DisableDrive	movwf   acPwmTimer
+		movf    acPwmDuty,W
+		movwf   acPwmScale
+
+		addwf   acPwmAcc,F
+		btfss   STATUS,C
 		bsf     PULSEPORT,INHIBBIT
-		bsf     PULSEPORT,TRACKBIT
-		movf    trackTime,W
-		movwf   trackTimer
-		return
-
-DriveDisabled	movf    acPwmOnTime,W
-		btfsc   STATUS,Z
-		return
-
-EnableDrive	movwf   acPwmTimer
+		btfsc   STATUS,C
 		bcf     PULSEPORT,INHIBBIT
+
 		return
 
 
 UserMain	; User main loop code
+
+		movf    demandSpeed,W
+		btfsc   STATUS,Z
+		goto    Shutdown
+
+		movwf   refPwmDuty
+
+		clrf    dcPwmBoost
+
+		btfsc   PULSEPORT,PULSEBIT
+		goto    UsePulse
+
+		clrf    acPwmScale
+		clrf    acPwmAcc
+		clrf    acPwmDuty
+		bcf     PULSEPORT,INHIBBIT ; Clear AC pulse inhibit output bit
+		goto    UseDC
+
+UsePulse	movlw   ACPWMBASE
+		addwf   demandSpeed,W
+		btfsc   STATUS,C
+		movlw   0xFF
+		movwf   acPwmDuty
+
+		movf    speedError,W
+		movwf   dcPwmBoost
+
+		movlw   DCPWMBASE
+		subwf   demandSpeed,W
+		movlw   DCPWMBASE
+		btfsc   STATUS,C
+UseDC		movf    demandSpeed,W
+		addwf   dcPwmBoost,W
+		btfsc   STATUS,C
+		movlw   0xFF
+		movwf   dcPwmDuty
+
+		return
+
+Shutdown	clrf    refPwmAcc
+		clrf    refPwmDuty
+		clrf    acPwmScale
+		clrf    acPwmAcc
+		clrf    acPwmDuty
+		clrf    dcPwmAcc
+		clrf    dcPwmDuty
+		clrf    dcPwmBoost
+		clrf    demandSpeed
+		clrf    trackTimer
+		clrf    speedError
+
+		bcf     PULSEPORT,TRACKBIT ; Clear 'track' output bit
+		bcf     PULSEPORT,REFBIT   ; Clear dc reference output bit
+		bsf     PULSEPORT,INHIBBIT ; Set AC pulse inhibit output bit
+		bcf     PULSEPORT,PWMBIT   ; Clear DC pulse output bit
 
 		return
 

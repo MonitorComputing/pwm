@@ -1,5 +1,5 @@
 [PROJECT]
-Target=PWM2.HEX
+Target=PWM3.HEX
 Development_Mode=2
 Processor=0x6c84
 ToolSuite=Microchip
@@ -10,21 +10,13 @@ Library=
 LinkerScript=
 
 [Target Data]
-FileList=PWM2.ASM;
+FileList=PWM.ASM;
 BuildTool=MPASM
 OptionString=/e+;/l+;/x-;/w0;/c+;/m+;/rdec;
 AdditionalOptionString=
 BuildRequired=0
 
-[PWM2.ASM]
-Type=4
-Path=
-FileList=P16C84.INC;ASYN_SRL.INC;BOD_LINK.INC;BOD_MNTR.INC;
-BuildTool=
-OptionString=
-AdditionalOptionString=
-
-[C:\PIC\MPLAB\INC\P16C84.INC]
+[C:\MPLAB\INC\P16C84.INC]
 Type=5
 Path=
 FileList=
@@ -52,15 +44,7 @@ DisableIoPins=0
 
 [P16C84.INC]
 Type=5
-Path=C:\PIC\MPLAB\INC\
-FileList=
-BuildTool=
-OptionString=
-AdditionalOptionString=
-
-[SERIAL.INC]
-Type=5
-Path=C:\MONITOR\SOURCE\PIC\INC\
+Path=C:\MPLAB\INC\
 FileList=
 BuildTool=
 OptionString=
@@ -95,45 +79,39 @@ TimeStampCycles=1
 TraceLines=100
 TraceFull=0
 
-[TESTLINK.INC]
-Type=5
-Path=C:\MONITOR\SOURCE\PIC\INC\
-FileList=
-BuildTool=
-OptionString=
-AdditionalOptionString=
-
 [BOD_LINK.INC]
 Type=5
-Path=C:\MONITOR\SOURCE\PIC\INC\
+Path=\DEV\PROJECTS\BODNET\PIC\BODLINK\
 FileList=
 BuildTool=
 OptionString=
 AdditionalOptionString=
 
-[BOD_MNTR.INC]
+[PIC_MNTR.INC]
 Type=5
-Path=C:\MONITOR\SOURCE\PIC\INC\
+Path=\DEV\PROJECTS\PICMNTR\PIC\
 FileList=
+BuildTool=
+OptionString=
+AdditionalOptionString=
+
+[PWM.ASM]
+Type=4
+Path=
+FileList=P16C84.INC;ASYN_SRL.INC;BOD_LINK.INC;BOD_MNTR.INC;
 BuildTool=
 OptionString=
 AdditionalOptionString=
 
 [ASYN_SRL.INC]
 Type=5
-Path=C:\MONITOR\SOURCE\PIC\INC\
+Path=\DEV\PROJECTS\PICSRL\
 FileList=
 BuildTool=
 OptionString=
 AdditionalOptionString=
 
-[mru-list]
-1=c:\monitor\source\pic\pwm\pwm2.asm
-2=c:\monitor\source\pic\mobsqm\mobsqm02.asm
-3=c:\monitor\source\pic\inc\bod_mntr.inc
-4=c:\monitor\source\pic\pwm\pwm3.asm
-5=c:\monitor\source\pic\rlwyrltt\rlwyrltt.asm
-
 [Windows]
-0=0000 c:\monitor\source\pic\pwm\pwm2.asm 110 8 906 648 9 0
+
+[mru-list]
 
