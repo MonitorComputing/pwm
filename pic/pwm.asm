@@ -44,7 +44,7 @@
 
 	list      p=16C84
 
-#include <c:\mplab\inc\p16C84.inc>
+#include <p16C84.inc>
 
 	__CONFIG   _CP_OFF & _WDT_OFF & _PWRTE_ON & _XT_OSC
 
@@ -132,7 +132,7 @@ serUTxBitCnt	; Bit down counter
 ;**********************************************************************
 
 		ORG     0x000             ; Processor reset vector
-  		goto    Main              ; Jump to beginning of program
+BootVector	goto    Main              ; Jump to beginning of program
 
 
 ;**********************************************************************
@@ -182,7 +182,7 @@ SerUTx		SerialTx serStatus, TXUFLAG, serUTxByt
 ;**********************************************************************
 
 #define GOTUSERBANNER
-#include <\dev\projects\picmntr\pic\bod_mntr.inc>
+#include <\dev\projects\picmntr\pic\pic_mntr.inc>
 
 
 ;**********************************************************************

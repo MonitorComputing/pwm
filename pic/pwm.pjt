@@ -1,5 +1,5 @@
 [PROJECT]
-Target=PWM3.HEX
+Target=PWM.HEX
 Development_Mode=2
 Processor=0x6c84
 ToolSuite=Microchip
@@ -15,14 +15,6 @@ BuildTool=MPASM
 OptionString=/e+;/l+;/x-;/w0;/c+;/m+;/rdec;
 AdditionalOptionString=
 BuildRequired=0
-
-[C:\MPLAB\INC\P16C84.INC]
-Type=5
-Path=
-FileList=
-BuildTool=
-OptionString=
-AdditionalOptionString=
 
 [Fuses]
 Frequency=4000000.000000
@@ -41,10 +33,14 @@ ProgBankRegEnable=0
 BankRegStartAddress=0
 BankRegEndAddress=0
 DisableIoPins=0
+12CXXX_MCLR_ENABLE=0
+CPP2_ENABLE=0
+LPSC_ENABLE=0
+MCLRPU_ENABLE=0
 
 [P16C84.INC]
 Type=5
-Path=C:\MPLAB\INC\
+Path=
 FileList=
 BuildTool=
 OptionString=
@@ -78,10 +74,12 @@ TimeStampWidth=11.000000
 TimeStampCycles=1
 TraceLines=100
 TraceFull=0
+TimeStampDiplay=0
+CodeCoverageReset=1
 
 [BOD_LINK.INC]
 Type=5
-Path=\DEV\PROJECTS\BODNET\PIC\BODLINK\
+Path=D:\DEV\PROJECTS\BODNET\PIC\BODLINK\
 FileList=
 BuildTool=
 OptionString=
@@ -89,7 +87,7 @@ AdditionalOptionString=
 
 [PIC_MNTR.INC]
 Type=5
-Path=\DEV\PROJECTS\PICMNTR\PIC\
+Path=D:\DEV\PROJECTS\PICMNTR\PIC\
 FileList=
 BuildTool=
 OptionString=
@@ -98,20 +96,19 @@ AdditionalOptionString=
 [PWM.ASM]
 Type=4
 Path=
-FileList=P16C84.INC;ASYN_SRL.INC;BOD_LINK.INC;BOD_MNTR.INC;
+FileList=P16C84.INC;ASYN_SRL.INC;BOD_LINK.INC;PIC_MNTR.INC;
 BuildTool=
 OptionString=
 AdditionalOptionString=
 
 [ASYN_SRL.INC]
 Type=5
-Path=\DEV\PROJECTS\PICSRL\
+Path=D:\DEV\PROJECTS\PICSRL\
 FileList=
 BuildTool=
 OptionString=
 AdditionalOptionString=
 
 [Windows]
-
-[mru-list]
+0=0004 44 44 848 503 9 0
 
