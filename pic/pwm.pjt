@@ -79,7 +79,7 @@ CodeCoverageReset=1
 
 [BOD_LINK.INC]
 Type=5
-Path=D:\DEV\PROJECTS\BODNET\PIC\BODLINK\
+Path=/home/chris/DEV\PROJECTS\BODNET\PIC\BODLINK\
 FileList=
 BuildTool=
 OptionString=
@@ -87,7 +87,7 @@ AdditionalOptionString=
 
 [PIC_MNTR.INC]
 Type=5
-Path=D:\DEV\PROJECTS\PICMNTR\PIC\
+Path=/home/chris/DEV\PROJECTS\PICMNTR\PIC\
 FileList=
 BuildTool=
 OptionString=
@@ -103,7 +103,7 @@ AdditionalOptionString=
 
 [ASYN_SRL.INC]
 Type=5
-Path=D:\DEV\PROJECTS\PICSRL\
+Path=/home/chris/DEV\PROJECTS\PICSRL\
 FileList=
 BuildTool=
 OptionString=
