@@ -1,5 +1,5 @@
 [PROJECT]
-Target=PWM1.HEX
+Target=PWM2.HEX
 Development_Mode=2
 Processor=0x6c84
 ToolSuite=Microchip
@@ -10,13 +10,13 @@ Library=
 LinkerScript=
 
 [Target Data]
-FileList=PWM1.ASM;
+FileList=PWM2.ASM;
 BuildTool=MPASM
 OptionString=/e+;/l+;/x-;/w0;/c+;/m+;/rdec;
 AdditionalOptionString=
 BuildRequired=0
 
-[PWM1.ASM]
+[PWM2.ASM]
 Type=4
 Path=
 FileList=P16C84.INC;ASYN_SRL.INC;BOD_LINK.INC;BOD_MNTR.INC;
@@ -127,15 +127,13 @@ BuildTool=
 OptionString=
 AdditionalOptionString=
 
-[Windows]
-2=0000 c:\monitor\source\pic\pwm\pwm1.asm 15 8 811 619 9 0
-1=0000 c:\monitor\source\pic\inc\bod_mntr.inc 220 4 1016 668 2 0
-0=0000 c:\monitor\source\pic\inc\asyn_srl.inc 0 0 796 448 2 0
-
 [mru-list]
-1=c:\monitor\source\pic\pwm\pwm1.asm
-2=c:\monitor\source\pic\inc\bod_mntr.inc
-3=c:\monitor\source\pic\inc\asyn_srl.inc
-4=c:\monitor\source\pic\pwm\pwm2.asm
+1=c:\monitor\source\pic\pwm\pwm2.asm
+2=c:\monitor\source\pic\mobsqm\mobsqm02.asm
+3=c:\monitor\source\pic\inc\bod_mntr.inc
+4=c:\monitor\source\pic\pwm\pwm3.asm
 5=c:\monitor\source\pic\rlwyrltt\rlwyrltt.asm
+
+[Windows]
+0=0000 c:\monitor\source\pic\pwm\pwm2.asm 110 8 906 648 9 0
 
