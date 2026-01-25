@@ -55,8 +55,8 @@
 ; Include and configuration directives                                *
 ;**********************************************************************
 
-#include "utility/asyn_srl.inc"
-#include "utility/link_hd.inc"
+#include "utility_pic/asyn_srl.inc"
+#include "utility_pic/link_hd.inc"
 
 
 ;**********************************************************************
@@ -123,7 +123,7 @@ serUTxBitCnt	; Bit down counter
 
 		ORG     0x2100            ; EEPROM data area
 
- 
+
 
 ;**********************************************************************
 ; Reset vector                                                        *
@@ -180,7 +180,7 @@ SerUTx		SerialTx serStatus, TXUFLAG, serUTxByt
 ;**********************************************************************
 
 #define GOTUSERBANNER
-#include "utility/monitor.inc"
+#include "utility_pic/monitor.inc"
 
 
 ;**********************************************************************
@@ -333,7 +333,7 @@ UserBanner	movlw   crCode
 		call    TxLoop
 		movlw   'M'
 		call    TxLoop
-		movlw   ' ' 
+		movlw   ' '
 		call    TxLoop
 		movlw   '3'
 		call    TxLoop
@@ -482,4 +482,3 @@ Shutdown	clrf    refPwmAcc
 
 
 		end                       ; directive 'end of program'
-
