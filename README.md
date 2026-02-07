@@ -1,5 +1,5 @@
 # Overview
-EMF sampling PWM modulation motor speed control program written in Microchip MPASM assembly languge used in various of my projects.
+EMF sampling PWM modulation motor speed control program written in Microchip MPASM assembly languge  for PIC microcontroller.
 # License
 This work is licensed under a [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License][cc-by-nc-sa].
 
