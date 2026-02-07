@@ -1,31 +1,14 @@
 ;**********************************************************************
 ;                                                                     *
-;    Description:                                                     *
+; Author: Chris White (whitecf69@gmail.com)                           *
 ;                                                                     *
-;    Author:        Chris White (whitecf@bcs.org.uk)                  *
-;    Company:       Monitor Computing Services Ltd.                   *
+; Copyright (C) 1999 by Monitor Computing Services Limited, licensed  *
+; under CC BY-NC-SA 4.0. To view a copy of this license, visit        *
+; https://creativecommons.org/licenses/by-nc-sa/4.0/                  *
 ;                                                                     *
-;**********************************************************************
-;                                                                     *
-;    Copyright (C) 1999  Monitor Computing Services Ltd.              *
-;                                                                     *
-;    This program is free software; you can redistribute it and/or    *
-;    modify it under the terms of the GNU General Public License      *
-;    as published by the Free Software Foundation; either version 2   *
-;    of the License, or any later version.                            *
-;                                                                     *
-;    This program is distributed in the hope that it will be useful,  *
-;    but WITHOUT ANY WARRANTY; without even the implied warranty of   *
-;    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the    *
-;    GNU General Public License for more details.                     *
-;                                                                     *
-;    You should have received a copy of the GNU General Public        *
-;    License (http://www.gnu.org/copyleft/gpl.html) along with this   *
-;    program; if not, write to:                                       *
-;       The Free Software Foundation Inc.,                            *
-;       59 Temple Place - Suite 330,                                  *
-;       Boston, MA  02111-1307,                                       *
-;       USA.                                                          *
+; This program is distributed in the hope that it will be useful, but *
+; WITHOUT ANY WARRANTY; without even the implied warranty of          *
+; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                *
 ;                                                                     *
 ;**********************************************************************
 ;                                                                     *
@@ -68,8 +51,8 @@ PORTBSTATUS   EQU     B'00000000' ; Initial port status, all bits set as output
 
 RTCCINT       EQU     158         ; 1Mhz / 100 (adjusted for RTCC write inhibit) = 10Khz
 
-INT5KBIT      EQU     2           ; Interrupts per serial bit @ 5K baud (approximately 4K8)
-INT5KINI      EQU     3           ; Interrupts per initial Rx serial bit @ 5K (start bit)
+INTSERBIT      EQU     2          ; Interrupts per serial bit @ 5K baud (approximately 4K8)
+INTSERINI      EQU     3          ; Interrupts per initial Rx serial bit @ 5K (start bit)
 
 INTMILLI      EQU     10          ; Interrupts per millisecond
 
@@ -77,16 +60,19 @@ CLKPORT       EQU     PORTA       ; Clock tick output port
 CLKBIT        EQU     4           ; Clock tick output on Port A bit 4
 
 ; 'Up' interface constants
-RXUFLAG       EQU     0           ; 'Up' receive byte buffer 'loaded' status bit
-RXUERR        EQU     1           ; 'Up' receive error status bit
-RXUBREAK      EQU     2           ; 'Up' received 'break' status bit
-TXUFLAG       EQU     3           ; 'Up' transmit byte buffer 'clear' status bit
-TXUTRIS       EQU     TRISB       ; 'Up' side Tx port direction register
-TXUPORT       EQU     PORTB       ; 'Up' side Tx port data register
-TXUBIT        EQU     1           ; Tx on Port B bit 1
-RXUTRIS       EQU     TRISB       ; 'Up' side Rx port direction register
-RXUPORT       EQU     PORTB       ; 'Up' side Rx port data register
-RXUBIT        EQU     0           ; Rx on Port B bit 1
+RXUFLAG   EQU     0           ; Receive byte buffer 'loaded' status bit
+RXUERR    EQU     1           ; Receive error status bit
+RXUBREAK  EQU     2           ; Received 'break' status bit
+RXUSTOP   EQU     3           ; Seeking stop bit status bit
+TXUFLAG   EQU     4           ; Transmit byte buffer 'clear' status bit
+TXUBREAK  EQU     5           ; Send 'break' status bit
+
+TXUTRIS       EQU     TRISB   ; 'Up' side Tx port direction register
+TXUPORT       EQU     PORTB   ; 'Up' side Tx port data register
+TXUBIT        EQU     1       ; Tx on Port B bit 1
+RXUTRIS       EQU     TRISB   ; 'Up' side Rx port direction register
+RXUPORT       EQU     PORTB   ; 'Up' side Rx port data register
+RXUBIT        EQU     0       ; Rx on Port B bit 1
 
 
 ;**********************************************************************
@@ -101,18 +87,16 @@ w_isr         ; 'w' register, accumulator, store during ISR
 status_isr    ; status register store during ISR
 
 
-; Interface registers
-serStatus     ; Serial I/F status flags
-
 ; 'Up' side interface registers
-serURxTmr	; Interrupt counter for serial bit timing
-serURxReg	; Data shift register
-serURxByt	; Data byte buffer
-serURxBitCnt	; Bit down counter
-serUTxTmr	; Interrupt counter for serial bit timing
-serUTxReg	; Data shift register
-serUTxByt	; Data byte buffer
-serUTxBitCnt	; Bit down counter
+serUStatus   ; Serial I/F status flags
+serURxTmr    ; Interrupt counter for serial bit timing
+serURxReg    ; Data shift register
+serURxByt    ; Data byte buffer
+serURxBitCnt ; Bit down counter
+serUTxTmr    ; Interrupt counter for serial bit timing
+serUTxReg    ; Data shift register
+serUTxByt    ; Data byte buffer
+serUTxBitCnt ; Bit down counter
 
 		ENDC
 
@@ -145,40 +129,34 @@ BootVector	goto    Main              ; Jump to beginning of program
 ; Link and interface routine macro invocations                        *
 ;**********************************************************************
 
-EnableRxU	EnableRx  RXUTRIS, RXUPORT, RXUBIT
-		return
+EnableRxU EnableRx  RXUTRIS, RXUPORT, RXUBIT
+    return
 
+InitRxU   InitRx  serUStatus, serURxTmr, serURxBitCnt, serURxReg, RXUFLAG, RXUERR, RXUBREAK, RXUSTOP
+    return
 
-InitRxU		InitRx  serURxTmr, serStatus, RXUFLAG, RXUERR, RXUBREAK
-		return
+SrvcRxU   ServiceRx serUStatus, serURxTmr, serURxBitCnt, serURxReg, serURxByt, RXUPORT, RXUBIT, INTSERINI, INTSERBIT, RXUERR, RXUBREAK, RXUSTOP, RXUFLAG
 
+EnableTxU EnableTx  TXUTRIS, TXUPORT, TXUBIT
+    return
 
-SrvcRxU		ServiceRx serURxTmr, RXUPORT, RXUBIT, serURxBitCnt, INT5KINI, serStatus, RXUERR, RXUBREAK, serURxReg, serURxByt, RXUFLAG, INT5KBIT
+InitTxU   InitTx  serUStatus, serUTxTmr, serUTxBitCnt, serUTxReg, TXUFLAG, TXUBREAK
+    return
 
-
-EnableTxU	EnableTx  TXUTRIS, TXUPORT, TXUBIT
-		return
-
-
-InitTxU		InitTx  serUTxTmr, serStatus, TXUFLAG
-		return
-
-
-SrvcTxU		ServiceTx serUTxTmr, serStatus, serUTxByt, serUTxReg, TXUFLAG, serUTxBitCnt, INT5KBIT, TXUPORT, TXUBIT, 0, 0
-
+SrvcTxU   ServiceTx serUStatus, serUTxTmr, serUTxBitCnt, serUTxReg, serUTxByt, TXUPORT, TXUBIT, RXUPORT, RXUBIT, INTSERBIT, TXUFLAG, TXUBREAK
 
 LinkMRx
-SerURx		SerialRx serStatus, RXUFLAG, serURxByt
-
+SerURx    SerialRx serUStatus, serURxByt, RXUFLAG
 
 LinkMTx
-SerUTx		SerialTx serStatus, TXUFLAG, serUTxByt
+SerUTx    SerialTx serUStatus, serUTxByt, TXUFLAG
 
 
 ;**********************************************************************
 ; Monitor code                                                        *
 ;**********************************************************************
 
+#include "utility_pic/eeprom.inc"
 #define GOTUSERBANNER
 #include "utility_pic/monitor.inc"
 
@@ -251,7 +229,6 @@ Main		clrf    PORTA             ; Clear I/O ports
 		; Initialise variables
 
 		; Initialise serial link
-		SerInit    serStatus, serUTxTmr, serUTxReg, serUTxByt, serUTxBitCnt, serURxTmr, serURxReg, serURxByt, serURxBitCnt
 		call    EnableRxU
 		call    InitRxU
 		call    EnableTxU
